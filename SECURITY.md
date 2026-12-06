@@ -67,6 +67,29 @@ The following are **not** considered security issues:
 - Misconfiguration by the operator (e.g., world-readable socket)
 - Vulnerabilities in dependencies (report these upstream; we will update)
 
+## Dependency Advisories That Do Not Affect Kahi
+
+Kahi has two dependency sets:
+
+- the `kahi` binary, built from the root `go.mod`; it is what every release
+  archive and the container image contain;
+- the build and test tooling, pinned in `tools/go.mod` and
+  `tools/actionlint/go.mod` (goreleaser, govulncheck, gotestsum and others). It
+  runs on CI and developer machines and is never linked into the binary or
+  shipped.
+
+An advisory for a module that only the tooling uses has no impact on the
+released artifacts. When no fixed version exists and the vulnerable code is
+not reached by our build either, the Dependabot alert is dismissed as
+"vulnerable code is not actually used" and recorded here. Each entry is
+re-checked on every release: `govulncheck ./cmd/kahi/...` runs against the
+binary's entry point, and `go mod why -m` shows how the tooling pulls the
+module in.
+
+| Advisory                                | Module                     | Pulled in by                                      | Why Kahi is not affected                                                                                                                                                                                                                                                                                                                                                                      | Recorded   |
+| --------------------------------------- | -------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| GHSA-8r27-mm5g-38ww (GO-2026-6905), DoS | `github.com/blakesmith/ar` | `tools/go.mod`: goreleaser → nfpm (`deb` package) | Build tooling only; not in the `kahi` binary or any release artifact. The bug is a panic in `ar.Reader` on a negative member size; nfpm only uses `ar.NewWriter` to build `.deb` files, and `.goreleaser.yml` builds no `.deb` (no `nfpms` section), so the code never runs. govulncheck reports the module as required but the vulnerable function as never called. No fixed version exists. | 2026-12-06 |
+
 ## Coordinated Disclosure
 
 We follow a coordinated disclosure process:
