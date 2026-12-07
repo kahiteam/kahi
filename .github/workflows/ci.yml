@@ -307,8 +307,8 @@ jobs:
           ERRORS=0
           while IFS= read -r sha; do
             MSG=$(git log --format='%s' -n 1 "$sha")
-            if echo "$MSG" | grep -qE '^Merge '; then continue; fi
-            if ! echo "$MSG" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?: .+'; then
+            if grep -qE '^Merge ' <<<"$MSG"; then continue; fi
+            if ! grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?: .+' <<<"$MSG"; then
               echo "FAIL [$sha]: Not conventional commit: $MSG"
               ERRORS=$((ERRORS + 1))
             fi

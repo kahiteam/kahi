@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: check
         run: |
-          if [ -f go.mod ] && find . -name '*.go' -print -quit | grep -q .; then
+          if [ -f go.mod ] && [ -n "$(find . -name '*.go' -print -quit)" ]; then
             echo "has-go=true" >> "$GITHUB_OUTPUT"
           else
             echo "has-go=false" >> "$GITHUB_OUTPUT"

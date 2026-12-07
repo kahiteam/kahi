@@ -9,4 +9,4 @@ golangci-lint 2.15.0
 #
 # shellcheck is a Haskell binary, so it cannot be a tools/go.mod tool.
 # actionlint (pinned in tools/actionlint/go.mod) runs it on workflow run: scripts.
-shellcheck 0.11.0
+shellcheck 0.12.0

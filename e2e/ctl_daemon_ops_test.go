@@ -34,9 +34,12 @@ stopwaitsecs = 2
 	if code != 0 || out != "shutdown initiated\nshut down\n" {
 		t.Fatalf("ctl shutdown: exit %d, stdout %q, stderr %q", code, out, stderr)
 	}
+	// ctl returns once the daemon stops answering on its socket; the
+	// harness goroutine that reaps the process closes done a moment later,
+	// so a non-blocking check raced it under parallel load.
 	select {
 	case <-done:
-	default:
+	case <-time.After(time.Second):
 		t.Fatal("ctl shutdown returned while the daemon was still running")
 	}
 	if elapsed < 2*time.Second {
