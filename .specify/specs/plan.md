@@ -1430,6 +1430,29 @@ Spec changes on `docs/v030-spec` (2026-11-14/15), decisions recorded in the spec
 
 ---
 
+### ADR-055: The API Holds Requests Until the Config Is Loaded
+
+**Date:** 2026-12-08
+**Status:** Accepted
+
+**Context:** #317. `kahi daemon` binds the Unix socket (and TCP listener) before the privilege drop, because the socket and its directory are created as root and handed over; `Supervisor.Run` loads the programs (`Manager.LoadConfig`) after the drop, because it opens program log files as the drop user. Between the two the API answered with an empty process table: `/healthz` "ok", `/readyz` "ready" (no autostart programs yet), and `start` "no such process" until `LoadConfig` took the manager's write lock (requests during the load already waited on that lock). CI hit it (`TestLifecycle_BackoffCappedAt60s` on #316); a script or systemd `ExecStartPost=kahi ctl start ...` can too. A reload sent in that window also ran before the first load.
+
+**Decision:** `Supervisor` closes a `Loaded()` channel right after `LoadConfig` (and logs "programs loaded"), and `api.Config.Loaded` passes it to the server, which wraps its whole handler, inside cross-origin protection, in a gate: a request waits until the channel is closed, then proceeds unchanged (same `ResponseWriter`, so SSE and the attach hijack are unaffected). The wait is capped at 10 s (`startupWait`), after which the request gets 503 `{"error": "daemon is starting", "code": "STARTING"}`; `Stop` releases waiting requests with the same 503, so a startup that fails after the bind does not hold the deferred shutdown; a cancelled request returns at once. A nil `Loaded` means no gate (unit tests, embedders). The channel is closed before `AutostartAll`, not after it: autostart spawns one program at a time and could outlast the cap with many programs, failing a liveness probe on a healthy daemon. So `Readiness` reports an autostart program still STOPPED before `AutostartAll` has returned as `pending`, not `failing`. `kahi ctl health` prints the error of a body without a status ("daemon is starting") instead of an empty line.
+
+**Alternatives Considered:**
+
+1. **Load before binding:** rejected; the socket must be created as root before the drop and the logs opened as the drop user after it.
+2. **Answer 503 STARTING at once and make `kahi ctl` retry:** rejected; every third-party client and probe would need its own retry, and `/healthz` would flap on every start.
+3. **Gate only the process routes:** rejected; `/healthz` and `/readyz` were the visible symptom, and a reload in the window was a race too.
+4. **Close the channel after `AutostartAll`:** rejected for the cap reason above.
+
+**Consequences:**
+
+- Positive: no request sees a daemon without its programs; the early-reload race is closed; no client change.
+- Negative: an unauthenticated TCP request also waits (milliseconds) before its 401; a request on a daemon that fails between bind and `Run` gets 503 STARTING instead of a connection error.
+
+---
+
 ### Implementation Sequencing (v0.3.0)
 
 Each step is one PR, tested red first, with e2e proof through the binary and the feature_list entries it completes (`verified_by`). Root-only steps run in the ADR-037 container. Each step updates `kahi migrate`, `ignored.go`, the sample configs and the README for the keys it implements.

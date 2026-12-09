@@ -162,6 +162,10 @@ type Server struct {
 
 	authUser string
 	authPass string // bcrypt hash
+
+	loaded   <-chan struct{} // closed once the config is loaded; nil: no wait
+	stopping chan struct{}   // closed by Stop, releasing requests still waiting
+	stopOnce sync.Once
 }
 
 // Config holds API server configuration.
@@ -181,6 +185,11 @@ type Config struct {
 	// built and /metrics answers 503.
 	MetricsEnabled bool
 	Metrics        http.Handler
+
+	// Loaded is closed once the supervisor has loaded the programs from its
+	// config. Until then every request waits (see waitLoaded); nil means
+	// there is nothing to wait for (#317).
+	Loaded <-chan struct{}
 }
 
 // NewServer creates an API server with the given dependencies.
@@ -197,10 +206,49 @@ func NewServer(cfg Config, pm ProcessManager, gm GroupManager, cm ConfigManager,
 		metrics:   cfg.Metrics,
 		authUser:  cfg.Username,
 		authPass:  cfg.Password,
+		loaded:    cfg.Loaded,
+		stopping:  make(chan struct{}),
 	}
 	s.mux = s.buildMux()
-	s.handler = protectCrossOrigin(jsonMuxErrors(s.mux))
+	s.handler = protectCrossOrigin(s.waitLoaded(jsonMuxErrors(s.mux)))
 	return s
+}
+
+// startupWait caps how long a request waits for the supervisor to load its
+// config; a variable so tests can shorten it.
+var startupWait = 10 * time.Second
+
+// waitLoaded holds every request until the supervisor has loaded the
+// programs from its config. The listeners are bound as root before the
+// privilege drop and the config is loaded after it, so without this a
+// request in between found no programs: "no such process", /healthz "ok",
+// /readyz "ready" (#317, ADR-055). In practice the wait is milliseconds;
+// after startupWait the request gets 503 STARTING. Stop releases waiting
+// requests. The ResponseWriter is passed on unwrapped, so SSE flushing and
+// the attach hijack keep working.
+func (s *Server) waitLoaded(next http.Handler) http.Handler {
+	if s.loaded == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-s.loaded:
+			next.ServeHTTP(w, r)
+			return
+		default:
+		}
+		timer := time.NewTimer(startupWait)
+		defer timer.Stop()
+		select {
+		case <-s.loaded:
+			next.ServeHTTP(w, r)
+		case <-timer.C:
+			writeError(w, http.StatusServiceUnavailable, "daemon is starting", "STARTING")
+		case <-s.stopping:
+			writeError(w, http.StatusServiceUnavailable, "daemon is starting", "STARTING")
+		case <-r.Context().Done():
+		}
+	})
 }
 
 // protectCrossOrigin wraps the route table so a browser cannot be made to send
@@ -435,6 +483,9 @@ func (s *Server) StartTCP(addr string) error {
 // handlers, and an SSE stream only ends when its client goes away, so once ctx
 // expires the remaining connections are closed.
 func (s *Server) Stop(ctx context.Context) error {
+	// A request still waiting for the config (startup failed after the
+	// bind) is answered now instead of holding Shutdown.
+	s.stopOnce.Do(func() { close(s.stopping) })
 	// Hijacked attach connections are no longer the servers' to close.
 	s.attach.closeAll()
 	var errs []error

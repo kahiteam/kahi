@@ -686,6 +686,11 @@ func (c *Client) Health() (string, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return "", fmt.Errorf("invalid response: %w", err)
 	}
+	// An error body instead of a status, such as 503 STARTING from a daemon
+	// that has not loaded its config within the API's wait (#317).
+	if body["status"] == "" && body["error"] != "" {
+		return "", errors.New(body["error"])
+	}
 	return body["status"], nil
 }
 

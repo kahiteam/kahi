@@ -52,6 +52,11 @@ type Supervisor struct {
 	// SIGHUPs meanwhile coalesce into it (#136).
 	reloadQueued atomic.Bool
 
+	// loadedCh is closed once Run has loaded the config (Loaded);
+	// autostarted is set once AutostartAll has returned (Readiness).
+	loadedCh    chan struct{}
+	autostarted atomic.Bool
+
 	// startupWeb is the [server.web] the daemon started with. The UI is
 	// built once at startup, so reloads compare against this value.
 	startupWeb config.WebServerConfig
@@ -129,6 +134,7 @@ func New(cfg SupervisorConfig) *Supervisor {
 		logger:         cfg.Logger,
 		shutdownCh:     make(chan struct{}),
 		doneCh:         make(chan struct{}),
+		loadedCh:       make(chan struct{}),
 
 		reopenDaemonLog: cfg.ReopenDaemonLog,
 		setLogLevel:     cfg.SetLogLevel,
@@ -144,8 +150,12 @@ func (s *Supervisor) Bus() *events.Bus { return s.bus }
 
 // Run starts the supervisor main loop. Blocks until shutdown.
 func (s *Supervisor) Run() error {
-	// Load processes from config.
+	// Load processes from config, then let the API answer: it has been
+	// listening since before the privilege drop and holds every request
+	// until now (#317, ADR-055).
 	s.manager.LoadConfig(s.config)
+	s.logger.Info("programs loaded", "count", len(s.manager.Processes()))
+	close(s.loadedCh)
 
 	// Webhooks subscribe before the first event, so they can receive
 	// SUPERVISOR_STATE_RUNNING (FUNC-052, FUNC-056). The manager exists
@@ -170,6 +180,7 @@ func (s *Supervisor) Run() error {
 
 	// Autostart processes.
 	s.manager.AutostartAll()
+	s.autostarted.Store(true)
 
 	if s.pid1 = os.Getpid() == 1; s.pid1 {
 		s.logger.Info("running as PID 1; orphaned processes are reaped")
@@ -612,6 +623,10 @@ func (s *Supervisor) Shutdown() {
 // Done returns a channel that closes when the supervisor has finished.
 func (s *Supervisor) Done() <-chan struct{} { return s.doneCh }
 
+// Loaded is closed once Run has loaded the programs from the config; the
+// API holds requests until then (#317).
+func (s *Supervisor) Loaded() <-chan struct{} { return s.loadedCh }
+
 // IsShuttingDown returns true if the supervisor is shutting down.
 func (s *Supervisor) IsShuttingDown() bool {
 	s.mu.Lock()
@@ -641,16 +656,26 @@ func (s *Supervisor) Readiness(names []string) (pending, failing []string, err e
 			procs = append(procs, p)
 		}
 	}
+	autostarted := s.autostarted.Load()
 	for _, p := range procs {
-		switch p.State() {
-		case process.Running:
-		case process.Starting, process.Backoff:
+		switch st := p.State(); {
+		case st == process.Running:
+		case st == process.Starting, st == process.Backoff:
+			pending = append(pending, p.Name())
+		case st == process.Stopped && !autostarted && isAutostart(p):
+			// Loaded but not started yet: the API answers between
+			// LoadConfig and AutostartAll (#317).
 			pending = append(pending, p.Name())
 		default:
 			failing = append(failing, p.Name())
 		}
 	}
 	return pending, failing, nil
+}
+
+func isAutostart(p *process.Process) bool {
+	a := p.Config().Autostart
+	return a != nil && *a
 }
 
 // Version returns version info.

@@ -164,10 +164,12 @@ func TestSupervisorIsReady(t *testing.T) {
 	s := testSupervisor()
 	// Load config to create processes.
 	s.manager.LoadConfig(s.config)
+	s.autostarted.Store(true)
 
 	// Processes start in STOPPED state, not RUNNING. So with autostart=true
 	// processes, IsReady should be false until they reach RUNNING.
-	// STOPPED is failing, not pending: it will not come up by itself.
+	// STOPPED after autostart is failing, not pending: it will not come up
+	// by itself.
 	pending, failing, err := s.Readiness(nil)
 	if err != nil || len(pending) != 0 || len(failing) == 0 {
 		t.Fatalf("Readiness = %v, %v, %v; want the stopped autostart processes failing", pending, failing, err)
@@ -214,6 +216,7 @@ func TestSupervisorCheckReadyMissing(t *testing.T) {
 func TestSupervisorCheckReadyPending(t *testing.T) {
 	s := testSupervisor()
 	s.manager.LoadConfig(s.config)
+	s.autostarted.Store(true)
 
 	pending, failing, err := s.Readiness([]string{"web"})
 	if err != nil {
@@ -222,6 +225,61 @@ func TestSupervisorCheckReadyPending(t *testing.T) {
 	// web is in STOPPED state.
 	if len(pending) != 0 || len(failing) != 1 || failing[0] != "web" {
 		t.Fatalf("pending = %v, failing = %v; want web failing", pending, failing)
+	}
+}
+
+// Between LoadConfig and AutostartAll the API already answers (#317): a
+// stopped autostart process is pending then, not failing, while one with
+// autostart = false is not listed and stays failing when named.
+func TestSupervisorReadinessBeforeAutostart(t *testing.T) {
+	s := testSupervisor()
+	s.manager.LoadConfig(s.config)
+
+	pending, failing, err := s.Readiness(nil)
+	if err != nil || len(failing) != 0 || len(pending) == 0 {
+		t.Fatalf("Readiness = %v, %v, %v; want the autostart processes pending", pending, failing, err)
+	}
+	if pending, failing, err := s.Readiness([]string{"web"}); err != nil || len(failing) != 0 || len(pending) != 1 {
+		t.Fatalf("Readiness(web) = %v, %v, %v; want web pending", pending, failing, err)
+	}
+}
+
+// Loaded is open until Run has loaded the config, then closed, before the
+// supervisor reports itself running.
+func TestSupervisorLoadedClosedByRun(t *testing.T) {
+	s := testSupervisor()
+	select {
+	case <-s.Loaded():
+		t.Fatal("Loaded closed before Run")
+	default:
+	}
+	running := make(chan int, 1)
+	s.onRunning = func() {
+		select {
+		case <-s.Loaded():
+			running <- len(s.manager.Processes())
+		default:
+			running <- -1
+		}
+	}
+	done := make(chan error, 1)
+	go func() { done <- s.Run() }()
+	select {
+	case n := <-running:
+		if n <= 0 {
+			t.Fatalf("at onRunning: Loaded closed = %v, processes = %d", n >= 0, n)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Run did not report running")
+	}
+	s.Shutdown()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("Run did not return after Shutdown")
 	}
 }
 
