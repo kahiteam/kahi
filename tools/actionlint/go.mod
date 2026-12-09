@@ -7,7 +7,7 @@
 // Run it with `go tool -modfile=tools/actionlint/go.mod actionlint`.
 module github.com/kahiteam/kahi/tools/actionlint
 
-go 1.27.4
+go 1.27.5
 
 tool github.com/rhysd/actionlint/cmd/actionlint
 

@@ -99,7 +99,7 @@ go install github.com/kahiteam/kahi/cmd/kahi@latest
 
 ### Build from source
 
-Requires Go 1.27.4+ and [Task](https://taskfile.dev).
+Requires Go 1.27.5+ and [Task](https://taskfile.dev).
 
 ```sh
 git clone https://github.com/kahiteam/kahi.git
@@ -113,7 +113,7 @@ The binary is written to `./bin/kahi`.
 
 ### Prerequisites
 
-- Go 1.27.4 or later
+- Go 1.27.5 or later
 - [Task](https://taskfile.dev) -- task runner
 - golangci-lint and shellcheck (optional, for linting; `task setup` installs both)
 
