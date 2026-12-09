@@ -27,12 +27,13 @@ func TestStartup_RequestsWaitForConfigLoad(t *testing.T) {
 	t.Parallel()
 	dir := shortDir(t)
 	socket := filepath.Join(dir, "kahi.sock")
-	// 30000 stopped instances make the load take tens of milliseconds, far
-	// longer than the socket poll below; tiny capture buffers keep memory low.
+	// 5000 stopped instances make the load take several milliseconds, longer
+	// than the socket poll below and the first /healthz round trip; tiny
+	// capture buffers keep the daemon near 110 MB.
 	var cfg strings.Builder
 	cfg.WriteString("[supervisor]\nshutdown_timeout = 10\n\n[server.unix]\nfile = \"" + socket + "\"\n\n")
-	for _, name := range []string{"a", "b", "c"} {
-		cfg.WriteString("[programs." + name + "]\ncommand = \"/bin/sleep 300\"\nautostart = false\nnumprocs = 10000\n" +
+	for _, name := range []string{"a"} {
+		cfg.WriteString("[programs." + name + "]\ncommand = \"/bin/sleep 300\"\nautostart = false\nnumprocs = 5000\n" +
 			"stdout_capture_maxbytes = \"1KB\"\nstderr_capture_maxbytes = \"1KB\"\n\n")
 	}
 	// startsecs keeps it STARTING, so /readyz has it pending.
