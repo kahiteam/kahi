@@ -1542,19 +1542,21 @@ syslog_priority = "INFO"     # EMERG, ALERT, CRIT, ERR, WARNING, NOTICE, INFO, D
 
 Every error is JSON, `{"error": "...", "code": "..."}`, with `Content-Type: application/json`. Successful responses are JSON too, except the log (`text/plain`) and the SSE streams (`text/event-stream`).
 
-| Error Condition             | Expected Behavior               | User-Facing Message                                                       |
-| --------------------------- | ------------------------------- | ------------------------------------------------------------------------- |
-| Unknown process name        | 404 with JSON error             | `{"error": "no such process: web", "code": "NOT_FOUND"}`                  |
-| Invalid signal name         | 400 with JSON error             | `{"error": "process web: invalid signal \"FOO\"", "code": "BAD_REQUEST"}` |
-| Method not allowed          | 405 with JSON error and `Allow` | `{"error": "method not allowed", "code": "METHOD_NOT_ALLOWED"}`           |
-| Unknown route under `/api/` | 404 with JSON error             | `{"error": "not found", "code": "NOT_FOUND"}`                             |
-| Server in shutdown state    | 409 with JSON error             | `{"error": "daemon is shutting down", "code": "SHUTTING_DOWN"}`           |
+| Error Condition                                        | Expected Behavior               | User-Facing Message                                                       |
+| ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------- |
+| Unknown process name                                   | 404 with JSON error             | `{"error": "no such process: web", "code": "NOT_FOUND"}`                  |
+| Invalid signal name                                    | 400 with JSON error             | `{"error": "process web: invalid signal \"FOO\"", "code": "BAD_REQUEST"}` |
+| Method not allowed                                     | 405 with JSON error and `Allow` | `{"error": "method not allowed", "code": "METHOD_NOT_ALLOWED"}`           |
+| Unknown route under `/api/`                            | 404 with JSON error             | `{"error": "not found", "code": "NOT_FOUND"}`                             |
+| Server in shutdown state                               | 409 with JSON error             | `{"error": "daemon is shutting down", "code": "SHUTTING_DOWN"}`           |
+| Config not loaded within 10 s of the request (startup) | 503 with JSON error             | `{"error": "daemon is starting", "code": "STARTING"}`                     |
 
 **Edge Cases:**
 
 - All endpoints return `Content-Type: application/json`
 - Group operations use `/api/v1/groups/{name}/start` etc.
 - The `wait` query parameter controls whether the response waits for the action to complete (default: true)
+- The listeners are bound before the privilege drop and the programs are loaded from the config after it. Until the load is done, every request on either listener (the API, `/healthz`, `/readyz`, `/metrics`, the Web UI) waits, so no request sees an empty process table: a `start` sent right after the socket appears starts the program instead of failing with "no such process". The wait normally lasts milliseconds; after 10 s the request gets 503 `STARTING`. A request still waiting when startup fails is answered with 503 `STARTING` as the listeners close. A TCP request without credentials also waits before its 401 (#317, ADR-055, decided 2026-12-08)
 
 **Dependencies:** FUNC-024, FUNC-025, FUNC-001
 
@@ -1655,11 +1657,15 @@ Every error is JSON, `{"error": "...", "code": "..."}`, with `Content-Type: appl
   **When** `GET /healthz` is requested
   **Then** 503 is returned with `{"status": "shutting_down"}`
 
+- **Given** the daemon has bound its socket but not yet loaded the programs from its config
+  **When** `GET /healthz` is requested
+  **Then** the answer waits until the programs are loaded and is then 200 `{"status": "ok"}`; if they are not loaded within 10 s it is 503 `{"error": "daemon is starting", "code": "STARTING"}` (FUNC-026, #317)
+
 **Error Handling:**
 
-| Error Condition | Expected Behavior | User-Facing Message |
-| --------------- | ----------------- | ------------------- |
-| None specific   | N/A               | N/A                 |
+| Error Condition               | Expected Behavior | User-Facing Message                                                                                              |
+| ----------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Config not loaded within 10 s | 503               | `{"error": "daemon is starting", "code": "STARTING"}`; `kahi ctl health` prints "daemon is starting" and exits 1 |
 
 **Edge Cases:**
 
@@ -1692,6 +1698,10 @@ Every error is JSON, `{"error": "...", "code": "..."}`, with `Content-Type: appl
   **When** web is RUNNING and api is STOPPED
   **Then** 503 is returned with `{"status": "not_ready", "pending": [], "failing": ["api"]}`
 
+- **Given** the daemon is starting: its programs are being loaded, or loaded but autostart has not run yet
+  **When** `GET /readyz` is requested
+  **Then** the answer waits until the programs are loaded (FUNC-026), and an autostart program still STOPPED because autostart has not reached it is listed as `pending`, not `failing` (#317)
+
 **Error Handling:**
 
 | Error Condition                     | Expected Behavior | User-Facing Message                                        |
@@ -1703,7 +1713,7 @@ Every error is JSON, `{"error": "...", "code": "..."}`, with `Content-Type: appl
 - /readyz does not require authentication
 - A process is ready only in RUNNING state. A 503 lists the others in two arrays, always both present: `pending` for STARTING and BACKOFF (may still come up) and `failing` for every other state
 - FATAL is not ready and is listed as `failing`: a program that gave up fails the probe, so the orchestrator sees it
-- STOPPED and EXITED processes are not ready (`failing`)
+- STOPPED and EXITED processes are not ready (`failing`), except an autostart program that is STOPPED only because the daemon's autostart has not run yet, which is `pending`
 - The unfiltered lists are sorted by name; the filtered ones keep the order of `?process=`
 - If `?process=` list is empty or missing, check all autostart processes
 - Processes with autostart=false are excluded from default readiness check

@@ -919,6 +919,25 @@
       "dependencies": ["health-check-endpoint"]
     },
     {
+      "id": "api-waits-for-config-load",
+      "category": "functional",
+      "title": "API Requests Wait Until the Config Is Loaded",
+      "description": "The listeners are bound before the privilege drop and the programs are loaded after it. Every request, including /healthz and /readyz, waits until the supervisor has loaded its programs, so no client sees an empty process table; after 10 s it gets 503 STARTING (#317, ADR-055, FUNC-026, FUNC-029, FUNC-030).",
+      "testing_steps": [
+        "e2e: a daemon with 5000 stopped instances and one autostart program with startsecs = 30; requests sent the moment the socket appears: the first /healthz answer is 200 ok and comes only after the daemon has logged 'programs loaded', and the first /readyz answer is 503 with the autostart program pending and nothing failing",
+        "Unit (api): TestStartupGateHoldsUntilLoaded: /healthz, /readyz and a process route are held until Loaded is closed, then answer 200; TestStartupGateTimesOutWithStarting: after startupWait a request gets 503 {\"error\": \"daemon is starting\", \"code\": \"STARTING\"}; TestStartupGateReleasedByStop, TestStartupGateHonoursClientCancel, TestStartupGateNilPassesThrough",
+        "Unit (supervisor): TestSupervisorLoadedClosedByRun: Loaded is open before Run and closed, with the programs loaded, by the time Run reports running; TestSupervisorReadinessBeforeAutostart: a stopped autostart program is pending until autostart has run",
+        "Unit (ctl): TestHealthReportsErrorBody: kahi ctl health reports 'daemon is starting' for a 503 STARTING body"
+      ],
+      "passes": true,
+      "verified_by": ["TestStartup_RequestsWaitForConfigLoad"],
+      "dependencies": [
+        "rest-api-endpoints",
+        "health-check-endpoint",
+        "readiness-check-endpoint"
+      ]
+    },
+    {
       "id": "cli-process-control",
       "category": "functional",
       "title": "CLI Process Control Commands",

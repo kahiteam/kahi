@@ -201,6 +201,10 @@ func daemonRun(cmd *cobra.Command, args []string) (err error) {
 
 		MetricsEnabled: cfg.Server.Metrics.Enabled,
 		Metrics:        buildMetrics(cfg.Server.Metrics.Enabled, sup, logger),
+
+		// The listeners start before the privilege drop, the config is
+		// loaded after it: requests wait for the load (#317).
+		Loaded: sup.Loaded(),
 	}
 
 	server := api.NewServer(apiCfg, mgr, mgr, sup, sup, sup.Bus(), logger)
