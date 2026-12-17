@@ -53,38 +53,38 @@ fi
 
 # --- AI-ism detection ---
 # Self-references
-if echo "$MSG" | grep -qiE '\b(I have|I'\''ve|I updated|I fixed|I added|I removed|I refactored)\b'; then
+if grep -qiE '\b(I have|I'\''ve|I updated|I fixed|I added|I removed|I refactored)\b' <<<"$MSG"; then
     echo "ERROR: Self-referential language detected." >&2
     ERRORS=$((ERRORS + 1))
 fi
 
 # Filler
-if echo "$MSG" | grep -qiE '\b(Certainly|I'\''d be happy to|As an AI|Happy to help)\b'; then
+if grep -qiE '\b(Certainly|I'\''d be happy to|As an AI|Happy to help)\b' <<<"$MSG"; then
     echo "ERROR: AI filler language detected." >&2
     ERRORS=$((ERRORS + 1))
 fi
 
 # Marketing adjectives
-if echo "$MSG" | grep -qiE '\b(seamless|robust|powerful|elegant|streamlined|polished|enhanced|refined)\b'; then
+if grep -qiE '\b(seamless|robust|powerful|elegant|streamlined|polished|enhanced|refined)\b' <<<"$MSG"; then
     echo "ERROR: Marketing adjective detected." >&2
     ERRORS=$((ERRORS + 1))
 fi
 
 # AI branding
-if echo "$MSG" | grep -qiE '\b(Anthropic|GPT|OpenAI|Copilot)\b'; then
+if grep -qiE '\b(Anthropic|GPT|OpenAI|Copilot)\b' <<<"$MSG"; then
     echo "ERROR: AI branding detected." >&2
     ERRORS=$((ERRORS + 1))
 fi
 
 # Standalone "Claude" check (allow "Claude Code")
 CLEANED_MSG=$(echo "$MSG" | sed 's/Claude Code//g' | sed 's/([^)]*)//g')
-if echo "$CLEANED_MSG" | grep -qiE '\bClaude\b'; then
+if grep -qiE '\bClaude\b' <<<"$CLEANED_MSG"; then
     echo "ERROR: Standalone 'Claude' detected (use 'Claude Code' if needed)." >&2
     ERRORS=$((ERRORS + 1))
 fi
 
 # --- Conventional commits ---
-if ! echo "$SUBJECT" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?: .+'; then
+if ! grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?: .+' <<<"$SUBJECT"; then
     echo "ERROR: Subject does not match conventional commit format." >&2
     echo "  Expected: type(scope)?: description" >&2
     echo "  Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert" >&2
@@ -92,13 +92,13 @@ if ! echo "$SUBJECT" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|
 fi
 
 # --- Draft markers ---
-if echo "$MSG" | grep -qiE '\b(WIP|FIXME|TODO|XXX|DO NOT MERGE)\b'; then
+if grep -qiE '\b(WIP|FIXME|TODO|XXX|DO NOT MERGE)\b' <<<"$MSG"; then
     echo "WARN: Draft marker detected in commit message." >&2
     WARNINGS=$((WARNINGS + 1))
 fi
 
 # --- Co-Authored-By ---
-if echo "$MSG" | grep -qi 'Co-Authored-By:'; then
+if grep -qi 'Co-Authored-By:' <<<"$MSG"; then
     echo "NOTE: Co-Authored-By trailer detected." >&2
 fi
 
