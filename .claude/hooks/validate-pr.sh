@@ -9,7 +9,7 @@ INPUT=$(cat /dev/stdin)
 COMMAND=$(echo "$INPUT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('input',{}).get('command',''))" 2>/dev/null || echo "")
 
 # Only check gh pr create commands
-if ! echo "$COMMAND" | grep -qE 'gh\s+pr\s+create'; then
+if ! grep -qE 'gh\s+pr\s+create' <<<"$COMMAND"; then
     exit 0
 fi
 

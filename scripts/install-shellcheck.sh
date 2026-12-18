@@ -64,7 +64,7 @@ esac
 
 # Already at the pinned version? Nothing to do.
 if [[ -x "$DEST/shellcheck" ]] \
-  && "$DEST/shellcheck" --version 2>/dev/null | grep -qxF "version: $VERSION"; then
+  && grep -qxF "version: $VERSION" <<<"$("$DEST/shellcheck" --version 2>/dev/null)"; then
   printf 'shellcheck %s already installed\n' "$VERSION"
   exit 0
 fi
