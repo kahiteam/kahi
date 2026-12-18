@@ -693,12 +693,22 @@ func (s *Server) handleRestartProcess(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "restarted", "name": name})
 }
 
+// maxSignalBody bounds the JSON body of a signal request, {"signal":"NAME"}
+// (#322).
+const maxSignalBody = 4 << 10
+
 func (s *Server) handleSignalProcess(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	var body struct {
 		Signal string `json:"signal"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxSignalBody)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Signal == "" {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("signal request body exceeds %d bytes", maxSignalBody), "TOO_LARGE")
+			return
+		}
 		writeError(w, http.StatusBadRequest, "request body must contain {\"signal\":\"NAME\"}", "BAD_REQUEST")
 		return
 	}

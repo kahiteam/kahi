@@ -1556,6 +1556,7 @@ Every error is JSON, `{"error": "...", "code": "..."}`, with `Content-Type: appl
 - All endpoints return `Content-Type: application/json`
 - Group operations use `/api/v1/groups/{name}/start` etc.
 - The `wait` query parameter controls whether the response waits for the action to complete (default: true)
+- A signal request body is at most 4 KiB; a larger one is refused before any signal is sent with 413 `{"error": "signal request body exceeds 4096 bytes", "code": "TOO_LARGE"}`. With the stdin bound (FUNC-077), every request body the API decodes is bounded (#322)
 - The listeners are bound before the privilege drop and the programs are loaded from the config after it. Until the load is done, every request on either listener (the API, `/healthz`, `/readyz`, `/metrics`, the Web UI) waits, so no request sees an empty process table: a `start` sent right after the socket appears starts the program instead of failing with "no such process". The wait normally lasts milliseconds; after 10 s the request gets 503 `STARTING`. A request still waiting when startup fails is answered with 503 `STARTING` as the listeners close. A TCP request without credentials also waits before its 401 (#317, ADR-055, decided 2026-12-08)
 
 **Dependencies:** FUNC-024, FUNC-025, FUNC-001
