@@ -36,12 +36,12 @@ case "$BASENAME" in
 esac
 
 # Credentials
-if echo "$BASENAME" | grep -qiE '(credentials|secret|password|token|keystore)'; then
+if grep -qiE '(credentials|secret|password|token|keystore)' <<<"$BASENAME"; then
     BLOCKED="Credentials file"
 fi
 
 # Cloud configs
-if echo "$BASENAME" | grep -qE '^(gcloud-.*\.json|service-account.*\.json|aws-credentials)$'; then
+if grep -qE '^(gcloud-.*\.json|service-account.*\.json|aws-credentials)$' <<<"$BASENAME"; then
     BLOCKED="Cloud credentials file"
 fi
 
@@ -53,7 +53,7 @@ case "$BASENAME" in
 esac
 
 # Sensitive directories
-if echo "$FILE_PATH" | grep -qE '/(\.ssh|\.gnupg|\.aws|\.gcloud)/'; then
+if grep -qE '/(\.ssh|\.gnupg|\.aws|\.gcloud)/' <<<"$FILE_PATH"; then
     BLOCKED="File in sensitive directory"
 fi
 

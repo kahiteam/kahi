@@ -62,7 +62,7 @@ esac
 
 # Already at the pinned version? Nothing to do.
 if [[ -x "$DEST/golangci-lint" ]] \
-  && "$DEST/golangci-lint" --version 2>/dev/null | grep -qF "has version $VERSION "; then
+  && grep -qF "has version $VERSION " <<<"$("$DEST/golangci-lint" --version 2>/dev/null)"; then
   printf 'golangci-lint %s already installed\n' "$VERSION"
   exit 0
 fi
