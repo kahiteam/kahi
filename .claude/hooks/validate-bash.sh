@@ -16,57 +16,57 @@ BLOCKED=""
 
 # Destructive filesystem operations (matching literal $HOME in user commands)
 # shellcheck disable=SC2016
-if echo "$COMMAND" | grep -qE 'rm\s+(-[a-zA-Z]*f[a-zA-Z]*\s+)?(-[a-zA-Z]*r[a-zA-Z]*\s+)?(\/|\/\*|~|\$HOME)\b'; then
+if grep -qE 'rm\s+(-[a-zA-Z]*f[a-zA-Z]*\s+)?(-[a-zA-Z]*r[a-zA-Z]*\s+)?(\/|\/\*|~|\$HOME)\b' <<<"$COMMAND"; then
     BLOCKED="Destructive rm command targeting root, home, or wildcard"
 fi
 
 # Force push
-if echo "$COMMAND" | grep -qE 'git\s+push\s+.*(-f|--force)'; then
+if grep -qE 'git\s+push\s+.*(-f|--force)' <<<"$COMMAND"; then
     BLOCKED="git push --force"
 fi
 
 # Hard reset
-if echo "$COMMAND" | grep -qE 'git\s+reset\s+--hard'; then
+if grep -qE 'git\s+reset\s+--hard' <<<"$COMMAND"; then
     BLOCKED="git reset --hard"
 fi
-if echo "$COMMAND" | grep -qE 'git\s+clean\s+-[a-zA-Z]*f'; then
+if grep -qE 'git\s+clean\s+-[a-zA-Z]*f' <<<"$COMMAND"; then
     BLOCKED="git clean -f"
 fi
-if echo "$COMMAND" | grep -qE 'git\s+checkout\s+\.$'; then
+if grep -qE 'git\s+checkout\s+\.$' <<<"$COMMAND"; then
     BLOCKED="git checkout . (discards all changes)"
 fi
-if echo "$COMMAND" | grep -qE 'git\s+restore\s+\.$'; then
+if grep -qE 'git\s+restore\s+\.$' <<<"$COMMAND"; then
     BLOCKED="git restore . (discards all changes)"
 fi
 
 # Dangerous permissions
-if echo "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?777'; then
+if grep -qE 'chmod\s+(-R\s+)?777' <<<"$COMMAND"; then
     BLOCKED="chmod 777"
 fi
 
 # Disk destruction
-if echo "$COMMAND" | grep -qE '>\s*/dev/sd'; then
+if grep -qE '>\s*/dev/sd' <<<"$COMMAND"; then
     BLOCKED="Write to raw disk device"
 fi
-if echo "$COMMAND" | grep -qE 'mkfs\.'; then
+if grep -qE 'mkfs\.' <<<"$COMMAND"; then
     BLOCKED="Format filesystem"
 fi
-if echo "$COMMAND" | grep -qE 'dd\s+if=/dev/(zero|random)'; then
+if grep -qE 'dd\s+if=/dev/(zero|random)' <<<"$COMMAND"; then
     BLOCKED="dd from zero/random device"
 fi
 
 # Fork bomb
-if echo "$COMMAND" | grep -qF ':(){ :|:& };:'; then
+if grep -qF ':(){ :|:& };:' <<<"$COMMAND"; then
     BLOCKED="Fork bomb"
 fi
 
 # Environment destruction
-if echo "$COMMAND" | grep -qE '(unset\s+PATH|PATH=\s*$)'; then
+if grep -qE '(unset\s+PATH|PATH=\s*$)' <<<"$COMMAND"; then
     BLOCKED="PATH destruction"
 fi
 
 # Pipe to shell
-if echo "$COMMAND" | grep -qE '(curl|wget)\s.*\|\s*(sh|bash)'; then
+if grep -qE '(curl|wget)\s.*\|\s*(sh|bash)' <<<"$COMMAND"; then
     BLOCKED="Pipe remote content to shell"
 fi
 
