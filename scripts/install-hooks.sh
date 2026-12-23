@@ -23,10 +23,4 @@ for hook in pre-commit commit-msg; do
     fi
 done
 
-# Make Claude Code hooks executable
-if [[ -d "$PROJECT_ROOT/.claude/hooks" ]]; then
-    chmod +x "$PROJECT_ROOT"/.claude/hooks/*.sh 2>/dev/null || true
-    echo "  Claude Code hooks made executable."
-fi
-
 echo "Done."
