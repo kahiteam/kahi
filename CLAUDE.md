@@ -95,7 +95,7 @@ Single binary (`kahi`) with subcommand routing via cobra:
 
 ## Quality Standards
 
-Quality is enforced by the Claude Project Foundation hooks:
+Quality is enforced by the Claude Project Foundation `cpf` plugin (enabled in `.claude/settings.json`) and the git hooks in `scripts/hooks/`:
 
 - **Pre-edit:** Blocks modification of sensitive files (.env, keys, credentials, lock files)
 - **Pre-bash:** Blocks destructive commands (rm -rf /, force push, hard reset)
