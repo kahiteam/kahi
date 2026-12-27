@@ -129,7 +129,7 @@ jobs:
         # cannot post comments. Do not fail the build when posting is denied.
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           header: integration-test-results
           path: pr-comment-integration.md
@@ -155,7 +155,7 @@ jobs:
         # cannot post comments. Do not fail the build when posting is denied.
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           header: e2e-test-results
           path: pr-comment-e2e.md
