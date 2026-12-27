@@ -152,6 +152,34 @@ startsecs = 0
 	}
 }
 
+// A signal request body over 4 KiB is refused with 413 and sends no signal
+// (#322). USR1, sent after it, is the sentinel: USR2 would have been trapped
+// first.
+func TestProcess_SignalBodyLimit(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	ready, got := filepath.Join(dir, "ready"), filepath.Join(dir, "got")
+	script := writeScript(t, dir, "trapper.sh", "trap 'echo usr1 >> "+got+"' USR1\ntrap 'echo usr2 >> "+got+"' USR2\necho ready > "+ready+"\nwhile true; do sleep 0.1; done")
+	client, socket := startDaemon(t, `
+[programs.web]
+command = "`+script+`"
+startsecs = 0
+`)
+	waitForState(t, client, "web", "RUNNING", 5*time.Second)
+	waitForMarker(t, ready, "ready", 5*time.Second)
+
+	big := `{"pad":"` + strings.Repeat("a", 8<<10) + `","signal":"USR2"}`
+	r := apiDo(t, socket, "POST", "/api/v1/processes/web/signal", big)
+	if r.status != 413 || !strings.Contains(string(r.body), "signal request body exceeds 4096 bytes") || !strings.Contains(string(r.body), `"TOO_LARGE"`) {
+		t.Fatalf("oversized body: %d %s, want 413 TOO_LARGE", r.status, r.body)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if r := apiDo(t, socket, "POST", "/api/v1/processes/web/signal", `{"signal": "USR1"}`); r.status != 200 {
+		t.Fatalf("normal signal: %d %s", r.status, r.body)
+	}
+	waitForMarker(t, got, "usr1", 5*time.Second)
+}
+
 func TestProcess_SignalTerm(t *testing.T) {
 	t.Parallel()
 	client, _ := startDaemon(t, processCtlConfig)

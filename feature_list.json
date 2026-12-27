@@ -2691,10 +2691,14 @@
         "Verify GET /api/v1/processes/{name}/log/stdout?length=-5 uses default length of 1600",
         "Verify GET /api/v1/processes/{name}/log/stdout (no length param) uses default length of 1600",
         "Verify existing unit tests in ringbuf_test.go still pass after the change",
+        "e2e: POST /api/v1/processes/web/signal with a body over 4096 bytes returns 413 TOO_LARGE 'signal request body exceeds 4096 bytes' and the process gets no signal, while a normal {\"signal\": \"USR1\"} is still delivered (#322)",
         "Verify CodeQL alert go/uncontrolled-allocation-size no longer triggers on the modified code"
       ],
       "passes": true,
-      "verified_by": ["TestCaptureBuffer_SizeAndCap"],
+      "verified_by": [
+        "TestCaptureBuffer_SizeAndCap",
+        "TestProcess_SignalBodyLimit"
+      ],
       "dependencies": ["process-output-ring-buffer", "rest-api-endpoints"]
     },
     {

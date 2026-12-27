@@ -523,6 +523,34 @@ func TestSignalProcessInvalid(t *testing.T) {
 	}
 }
 
+// The signal body is bounded (#322): a larger one is 413, also when it is
+// valid JSON, and one just under the bound still works.
+func TestSignalProcessBodyLimit(t *testing.T) {
+	const frame = len(`{"pad":"","signal":"HUP"}`)
+	for _, tc := range []struct {
+		name string
+		size int
+		want int
+	}{
+		{"at the bound", maxSignalBody, http.StatusOK},
+		{"over the bound", maxSignalBody + 1, http.StatusRequestEntityTooLarge},
+		{"far over the bound", 1 << 20, http.StatusRequestEntityTooLarge},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, _, _ := testServer()
+			body := `{"pad":"` + strings.Repeat("a", tc.size-frame) + `","signal":"HUP"}`
+			w := httptest.NewRecorder()
+			srv.mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/processes/web/signal", strings.NewReader(body)))
+			if w.Code != tc.want {
+				t.Fatalf("%d byte body: %d %s, want %d", len(body), w.Code, w.Body, tc.want)
+			}
+			if tc.want == http.StatusRequestEntityTooLarge && !strings.Contains(w.Body.String(), `"code":"TOO_LARGE"`) {
+				t.Fatalf("body %s, want code TOO_LARGE", w.Body)
+			}
+		})
+	}
+}
+
 func TestSignalProcessNoBody(t *testing.T) {
 	srv, _, _ := testServer()
 	req := httptest.NewRequest("POST", "/api/v1/processes/web/signal", nil)
