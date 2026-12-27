@@ -19,6 +19,11 @@ permissions:
   pull-requests: write
 
 jobs:
+  # The cpf checks (.cpf/runtime/), commit messages and the PR title. The
+  # workflow file is managed by /cpf:specforge upgrade.
+  base:
+    uses: ./.github/workflows/ci-base.yml
+
   changes:
     runs-on: ubuntu-26.04
     outputs:
@@ -320,14 +325,16 @@ jobs:
 
   summary:
     if: always()
-    needs: [changes, golang, version-consistency, commit-standards]
+    needs: [base, changes, golang, version-consistency, commit-standards]
     runs-on: ubuntu-26.04
     steps:
       - name: Check results
         run: |
+          if [[ "${{ needs.base.result }}" != "success" ]]; then exit 1; fi
           if [[ "${{ needs.golang.result }}" == "failure" ]]; then exit 1; fi
           if [[ "${{ needs.version-consistency.result }}" == "failure" ]]; then exit 1; fi
           if [[ "${{ needs.commit-standards.result }}" == "failure" ]]; then exit 1; fi
+          echo "base: ${{ needs.base.result }}"
           echo "golang: ${{ needs.golang.result }}"
           echo "versions: ${{ needs.version-consistency.result }}"
           echo "commits: ${{ needs.commit-standards.result }}"

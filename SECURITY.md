@@ -19,7 +19,8 @@ same policy applies to `1.x` after the 1.0 release.
 
 ### Primary Channel: GitHub Private Vulnerability Reporting
 
-Use [GitHub private vulnerability reporting](https://github.com/kahiteam/kahi/security/advisories/new)
+Use [GitHub private vulnerability
+reporting](https://github.com/kahiteam/kahi/security/advisories/new)
 to submit a report directly through the repository. This keeps the report
 confidential and allows us to collaborate on a fix before public disclosure.
 
@@ -27,7 +28,7 @@ confidential and allows us to collaborate on a fix before public disclosure.
 
 If you cannot use GitHub private vulnerability reporting, send an email to:
 
-```
+```text
 schwicht+kahi+security@gmail.com
 ```
 

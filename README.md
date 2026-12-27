@@ -29,18 +29,28 @@ Key differences from supervisord:
 
 ### Features
 
-- Process lifecycle management with 7-state machine, autorestart, backoff ([how it works](docs/process-lifecycle.md))
+- Process lifecycle management with 7-state machine, autorestart, backoff ([how
+  it works](docs/process-lifecycle.md))
 - TOML configuration with variable expansion, glob-based includes, hot reload
 - REST/JSON API with HTTP Basic Auth, SSE streaming for logs and events
 - CLI control client (`kahi ctl`) with all standard operations
 - Liveness and readiness probes (`/healthz`, `/readyz`)
-- Event system with pub/sub, an SSE event stream and webhook notifications (Slack, PagerDuty and generic JSON templates, retries, circuit breaker); event listener pools are planned for 0.3.0: [#106](https://github.com/kahiteam/kahi/issues/106)
-- Structured logging with file rotation, an in-memory output buffer (64 KB per stream, up to 16 MB with `*_capture_maxbytes`), ANSI stripping, syslog forwarding (one message per line, local socket, unix, UDP or TCP)
-- Process groups with priority-ordered startup and shutdown: shutdown stops one priority level at a time, in reverse order, within one `shutdown_timeout`
-- Per-process uid/gid, umask, resource limits (see [Resource limits](#resource-limits)), environment control
+- Event system with pub/sub, an SSE event stream and webhook notifications
+  (Slack, PagerDuty and generic JSON templates, retries, circuit breaker); event
+  listener pools are planned for 0.3.0:
+  [#106](https://github.com/kahiteam/kahi/issues/106)
+- Structured logging with file rotation, an in-memory output buffer (64 KB per
+  stream, up to 16 MB with `*_capture_maxbytes`), ANSI stripping, syslog
+  forwarding (one message per line, local socket, unix, UDP or TCP)
+- Process groups with priority-ordered startup and shutdown: shutdown stops one
+  priority level at a time, in reverse order, within one `shutdown_timeout`
+- Per-process uid/gid, umask, resource limits (see [Resource
+  limits](#resource-limits)), environment control
 - supervisord.conf migration tool
-- Shell completion for commands, flags, signals and, from the running daemon, process and group names (bash, zsh, fish, powershell)
-- Web UI under `/ui/`: process status, actions and live log tailing (off by default; see [Web UI](#web-ui))
+- Shell completion for commands, flags, signals and, from the running daemon,
+  process and group names (bash, zsh, fish, powershell)
+- Web UI under `/ui/`: process status, actions and live log tailing (off by
+  default; see [Web UI](#web-ui))
 - FIPS 140-3 mode on by default in every binary (`GOFIPS140=v1.0.0`)
 
 ## Usage Scenarios
@@ -89,7 +99,8 @@ algorithms available; set `GODEBUG=fips140=only` to make them fail instead.
 Download from [GitHub Releases](https://github.com/kahiteam/kahi/releases).
 Archives are available for linux (amd64, arm, arm64, ppc64le, riscv64, s390x)
 and darwin (amd64, arm64). Every archive is a FIPS 140-3 build.
-Every archive, `checksums.txt`, and SBOM is signed (see [Verifying releases](#verifying-releases)).
+Every archive, `checksums.txt`, and SBOM is signed (see [Verifying
+releases](#verifying-releases)).
 
 ### go install
 
@@ -115,7 +126,8 @@ The binary is written to `./bin/kahi`.
 
 - Go 1.27.5 or later
 - [Task](https://taskfile.dev) -- task runner
-- golangci-lint and shellcheck (optional, for linting; `task setup` installs both)
+- golangci-lint and shellcheck (optional, for linting; `task setup` installs
+  both)
 
 Run `task setup` to install golangci-lint and shellcheck at their pinned,
 checksum-verified versions. goreleaser, gotestsum, and govulncheck are pinned in
@@ -518,10 +530,12 @@ has its stream closed and resumes the same way.
 
 Kahi is secure by default:
 
-- **Control plane.** The Unix socket is the default transport, created owner-only
+- **Control plane.** The Unix socket is the default transport, created
+  owner-only
   (`0700`) and bound to the service identity; the daemon rejects a group/other
   `chmod` or a `chown`. The TCP API is disabled by default; enabling it requires
-  an HTTP Basic Auth username and a bcrypt-hashed password (loopback included) --
+  an HTTP Basic Auth username and a bcrypt-hashed password (loopback
+  included) --
   the daemon refuses to start otherwise. Plaintext passwords are rejected.
 - **Unix socket is unauthenticated.** Peers on the Unix socket skip
   authentication for the whole API and the Web UI: socket permissions are the
@@ -553,7 +567,8 @@ Kahi is secure by default:
   no NSS or LDAP). The daemon's own inherited groups are never kept. Per-process
   `user` is applied only when the daemon runs as root; otherwise it is ignored
   with a warning in the daemon log. A user that does not exist is a spawn error:
-  the program backs off and goes FATAL, it never runs as root. A process that runs as a
+  the program backs off and goes FATAL, it never runs as root. A process that
+  runs as a
   different user starts from a minimal environment by default, so supervisor
   secrets are not inherited downward (opt in with `inherit_environment`).
 - **No shell.** Commands are `exec`'d directly, never via `sh -c`.
@@ -566,7 +581,14 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Verifying releases
 
-Release artifacts and container images are signed with cosign (keyless OIDC) and ship with CycloneDX SBOMs. Each archive, `checksums.txt`, and per-archive SBOM is paired with a single-file Sigstore bundle (`<artifact>.sigstore.json`) containing the signature, Fulcio certificate, and Rekor inclusion proof. The identity is pinned to the tag ref `refs/tags/<tag>` from `github.com/kahiteam/kahi`. Verification requires cosign v3.0.0 or later. See [docs/verifying-releases.md](docs/verifying-releases.md) for the full verification commands for archives, checksums, and container images.
+Release artifacts and container images are signed with cosign (keyless OIDC) and
+ship with CycloneDX SBOMs. Each archive, `checksums.txt`, and per-archive SBOM
+is paired with a single-file Sigstore bundle (`<artifact>.sigstore.json`)
+containing the signature, Fulcio certificate, and Rekor inclusion proof. The
+identity is pinned to the tag ref `refs/tags/<tag>` from
+`github.com/kahiteam/kahi`. Verification requires cosign v3.0.0 or later. See
+[docs/verifying-releases.md](docs/verifying-releases.md) for the full
+verification commands for archives, checksums, and container images.
 
 ## License
 
