@@ -266,8 +266,7 @@ archives include README, LICENSE, and example config.
 
 - [ ] GoReleaser config sets `make_latest: false`: the release is created as a
       draft, and the release workflow's promote step decides "Latest" when it
-      publishes it, true only for a non-prerelease tag that is the highest
-      released
+      publishes it, true only for a non-prerelease tag that is the highest released
       version, so neither a pre-release nor a patch on an older line (a 0.1.x
       after 0.2.x) takes "Latest" (#150)
 - [ ] Tag `v0.1.0-alpha.1` produces a GitHub pre-release (not marked "Latest")
@@ -562,8 +561,7 @@ reporters provide required information. Disable blank issues.
 **Acceptance Criteria:**
 
 - [ ] `.github/ISSUE_TEMPLATE/bug_report.yml` exists with required fields: Go
-      version, OS/arch, kahi version, steps to reproduce, expected behavior,
-      actual
+      version, OS/arch, kahi version, steps to reproduce, expected behavior, actual
       behavior
 - [ ] `.github/ISSUE_TEMPLATE/feature_request.yml` exists with required fields:
       problem statement, proposed solution, alternatives considered
@@ -611,8 +609,7 @@ This feature adds two complementary mechanisms:
 - [ ] `integration.yml` integration job writes a step summary table with: total
       tests, passed, failed, skipped for both integration and e2e suites
 - [ ] Coverage percentage is posted as a commit status via `gh api` with context
-      `coverage` and description showing the percentage (e.g., "87.3%
-      (threshold:
+      `coverage` and description showing the percentage (e.g., "87.3% (threshold:
       85%)")
 - [ ] `dorny/test-reporter@v2` produces a separate check run named "Unit Test
       Results" on PR commits (visible in the PR checks list)
@@ -5564,23 +5561,19 @@ layout. Colors use the custom properties already defined in
 
 - [ ] Process states use distinct colors: RUNNING=green (`--color-running`),
       FATAL=red (`--color-fatal`), STARTING/BACKOFF=yellow (`--color-starting`),
-      STOPPED/EXITED=gray (`--color-stopped`), STOPPING=orange
-      (`--color-stopping`);
-      any other state, including `UNKNOWN(n)`, gets the class `state-unknown`
-      and
+      STOPPED/EXITED=gray (`--color-stopped`), STOPPING=orange (`--color-stopping`);
+      any other state, including `UNKNOWN(n)`, gets the class `state-unknown` and
       the gray color
 - [ ] Table layout is responsive, collapsing to card layout on screens up to and
       including 768px wide (`@media (max-width: 768px)`)
 - [ ] Every table cell, server-rendered and JavaScript-rendered, carries the
       `data-label` attribute the card layout uses for its column labels
 - [ ] A row's Start, Stop, Restart, Tail Stdout and Tail Stderr controls sit in
-      one cell, each with a visible text label; the Start All, Stop All and
-      Restart
+      one cell, each with a visible text label; the Start All, Stop All and Restart
       All controls sit in one toolbar above the table
 - [ ] Log viewer uses monospace font with dark background
 - [ ] SGR colors in the log viewer are CSS classes (`sgr-bold`, `sgr-fg-30` ...
-      `sgr-fg-37`, `sgr-fg-90` ... `sgr-fg-97`) defined in `style.css`, never
-      inline
+      `sgr-fg-37`, `sgr-fg-90` ... `sgr-fg-97`) defined in `style.css`, never inline
       styles
 - [ ] No external CSS/JS dependencies (self-contained)
 
@@ -5652,8 +5645,7 @@ and directs visitors to the canonical repo.
 - [ ] README describes author's role: architecture, core implementation, DX and
       CI/CD
 - [ ] README includes a "What Kahi does" section accurate to the project
-      (process supervision, config management, REST API, log capture, hot
-      reload)
+      (process supervision, config management, REST API, log capture, hot reload)
 - [ ] README includes a "Where to find the code" section with links to: source
       repo, releases, Go module import path
 - [ ] README includes contact/collaboration section linking to GitHub profile
@@ -5769,8 +5761,7 @@ is sanitized on that branch.
    }
    ```
 
-   After this guard, `n` is proven `<= maxReadAlloc` on the only surviving
-   branch.
+   After this guard, `n` is proven `<= maxReadAlloc` on the only surviving branch.
    The `make([]byte, n)` call uses the sanitized value.
 
 2. **API handler (defense-in-depth):** Replace `min(v, maxReadLength)` in
@@ -5784,8 +5775,7 @@ is sanitized on that branch.
    length = v
    ```
 
-   This validates user input at the system boundary and gives CodeQL a second
-   cut
+   This validates user input at the system boundary and gives CodeQL a second cut
    point.
 
 **Acceptance Criteria:**
@@ -5928,8 +5918,7 @@ the signature reference to GHCR.
 **Acceptance Criteria:**
 
 - [ ] `release.yml` Docker job has a step that runs
-      `cosign sign --yes ghcr.io/kahiteam/kahi@${{ steps.build.outputs.digest
-}}`
+      `cosign sign --yes ghcr.io/kahiteam/kahi@${{ steps.build.outputs.digest }}`
       after `docker/build-push-action`
 - [ ] The signing step runs exactly once per release (digest-based, not per-tag)
 - [ ] `release.yml` Docker job permissions include `id-token: write` in addition
@@ -5971,8 +5960,7 @@ is attached so that `cosign download sbom` and
 
 - [ ] `docker/build-push-action@v7` has `sbom: true` and `provenance: mode=max`
 - [ ] After the image is pushed, a step runs
-      `syft ghcr.io/kahiteam/kahi@<digest> -o cyclonedx-json >
-image-sbom.cdx.json`
+      `syft ghcr.io/kahiteam/kahi@<digest> -o cyclonedx-json > image-sbom.cdx.json`
 - [ ] A step runs `cosign attest --yes --predicate image-sbom.cdx.json --type
 cyclonedx ghcr.io/kahiteam/kahi@<digest>`
 - [ ] `cosign download sbom ghcr.io/kahiteam/kahi:<tag>` returns a valid
@@ -6020,8 +6008,7 @@ whole release to fail; partial publication is never acceptable.
 - [ ] GitHub Release creation (if separated into its own job) runs only with
       `needs: verify-signatures`
 - [ ] Any verification failure causes the workflow run status to be `failure`;
-      release assets and container tags are not promoted (no `latest` tag
-      applied
+      release assets and container tags are not promoted (no `latest` tag applied
       if verify fails)
 - [ ] The verify script sources its expected identity from
       `refs/tags/${GITHUB_REF_NAME}`; no branch-based fallback
@@ -7011,8 +6998,7 @@ with the rest of the API. Hardens FUNC-026 and FUNC-028.
   **Then** it is rejected with `403 FORBIDDEN` and the daemon or group is
   unaffected
 
-- **Given** a cross-site unsafe-method request with **invalid** Basic
-  credentials
+- **Given** a cross-site unsafe-method request with **invalid** Basic credentials
   **When** it reaches the API
   **Then** the response is `403 FORBIDDEN`, not `401`: the check runs before
   authentication
