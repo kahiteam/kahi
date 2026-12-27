@@ -17,20 +17,21 @@ By participating in this project, you agree to abide by our
 ```bash
 git clone https://github.com/kahiteam/kahi.git
 cd kahi
-./scripts/install-hooks.sh
+./.cpf/scripts/install-hooks.sh
 task setup
 task test
 ```
 
-`scripts/install-hooks.sh` installs the Git hooks. `task setup` installs
+`.cpf/scripts/install-hooks.sh` installs the Git hooks. `task setup` installs
 golangci-lint and shellcheck at their pinned, checksum-verified versions and
-checks that every tool matches its pin. Running `task test` confirms the build and test suite
-pass on your machine.
+checks that every tool matches its pin. Running `task test` confirms the build
+and test suite pass on your machine.
 
 ## Branching Model
 
 - All development happens on feature branches off `main`.
-- Branch names should be descriptive: `fix/signal-race`, `feat/syslog-forwarding`.
+- Branch names should be descriptive: `fix/signal-race`,
+  `feat/syslog-forwarding`.
 - Every change requires a pull request. Direct pushes to `main` are blocked.
 - Keep branches short-lived. Rebase on `main` before opening a PR.
 
@@ -40,7 +41,7 @@ This project uses [Conventional Commits](https://www.conventionalcommits.org/).
 
 Format:
 
-```
+```text
 <type>(<optional scope>): <description>
 
 [optional body]
@@ -51,11 +52,12 @@ Format:
 Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
 `ci`, `chore`, `revert`.
 
-Subject line must be 72 characters or fewer.
+Subject line must be 72 characters or fewer. A pull request title must be 65
+characters or fewer, because the squash merge appends the PR number.
 
 Examples:
 
-```
+```text
 feat(config): add glob-based include directive
 fix(process): prevent race in SIGCHLD reaping
 docs: update API authentication section
@@ -69,9 +71,11 @@ Do not use emoji in commit messages.
 1. Create a feature branch from `main`.
 2. Make your changes with atomic, well-described commits.
 3. Run the full check suite locally:
+
    ```bash
    task all
    ```
+
 4. Push your branch and open a pull request.
 5. Fill in the PR template with a description of the change and testing done.
 6. Address review feedback by pushing additional commits (do not force-push
@@ -106,6 +110,7 @@ Do not use emoji in commit messages.
 - Integration tests use the `integration` build tag.
 - End-to-end tests use the `e2e` build tag.
 - Run tests locally:
+
   ```bash
   task test              # unit tests with -race
   task test-integration  # integration tests

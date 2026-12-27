@@ -3,63 +3,39 @@ name: Commit Standards
 on:
   pull_request:
     branches: [main]
+    # `edited` re-runs the check when the PR title changes; the title
+    # becomes the squash-merge subject.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
+# An `edited` event re-runs the check on the same commit: the newest run
+# decides, not the one that finishes last.
+concurrency:
+  group: commit-standards-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Validate commit messages
+      - name: Validate commits and PR title (cpf checks runtime)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          BASE="${{ github.event.pull_request.base.sha }}"
-          HEAD="${{ github.event.pull_request.head.sha }}"
-
-          ERRORS=0
-          while IFS= read -r sha; do
-            MSG=$(git log --format='%s' -n 1 "$sha")
-
-            # Skip merge commits (e.g. from branch updates, Dependabot)
-            if echo "$MSG" | grep -qE '^Merge '; then
-              continue
-            fi
-
-            # Conventional commit format
-            if ! echo "$MSG" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?: .+'; then
-              echo "FAIL [$sha]: Not conventional commit: $MSG"
-              ERRORS=$((ERRORS + 1))
-            fi
-
-            # Subject length
-            if [ ${#MSG} -gt 72 ]; then
-              echo "WARN [$sha]: Subject > 72 chars: $MSG"
-            fi
-
-            # Emoji
-            if echo "$MSG" | python3 -c "
-          import sys, re
-          text = sys.stdin.read()
-          if re.search('[\U0001F300-\U0001F9FF\U00002600-\U000027BF]+', text, re.UNICODE):
-              sys.exit(0)
-          sys.exit(1)
-          " 2>/dev/null; then
-              echo "FAIL [$sha]: Emoji detected: $MSG"
-              ERRORS=$((ERRORS + 1))
-            fi
-
-            # AI-isms
-            if echo "$MSG" | grep -qiE '\b(I have|I'\''ve|I updated|I fixed|Certainly|seamless|robust|powerful|elegant)\b'; then
-              echo "FAIL [$sha]: AI-ism detected: $MSG"
-              ERRORS=$((ERRORS + 1))
-            fi
-
-          done < <(git rev-list "$BASE".."$HEAD")
-
-          if [ $ERRORS -gt 0 ]; then
-            exit 1
-          fi
-          echo "All commits pass standards check."
+          # Run both checks so every problem is reported, then fail.
+          rc=0
+          bash .cpf/runtime/commit-check.sh --range "$BASE..$HEAD" || rc=1
+          # Dependabot titles cannot be templated; their length only warns.
+          len=error
+          [[ "$AUTHOR" == "dependabot[bot]" ]] && len=warn
+          bash .cpf/runtime/commit-check.sh --title "$TITLE" --pr "$PR_NUMBER" --title-length "$len" || rc=1
+          exit "$rc"

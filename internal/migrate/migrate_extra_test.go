@@ -56,7 +56,7 @@ func TestMigrateWithInetHTTPServer(t *testing.T) {
 	input := `[inet_http_server]
 port = 127.0.0.1:9001
 username = admin
-password = secret123
+password = example-secret
 
 [supervisord]
 logfile = /var/log/supervisord.log
@@ -82,7 +82,7 @@ command = /usr/bin/api-server
 	if !strings.Contains(result.TOML, `username = "admin"`) {
 		t.Fatalf("expected username, got:\n%s", result.TOML)
 	}
-	if !strings.Contains(result.TOML, `password = "secret123"`) {
+	if !strings.Contains(result.TOML, `password = "example-secret"`) {
 		t.Fatalf("expected password, got:\n%s", result.TOML)
 	}
 }

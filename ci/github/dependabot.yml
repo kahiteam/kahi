@@ -1,23 +1,33 @@
 version: 2
+# PR titles become squash-merge subjects, which the cpf commit rules limit
+# to 72 characters including " (#N)". Dependabot titles cannot be
+# templated: keep the prefix unscoped and group names short, because a
+# group with one update is titled
+# "<prefix>: bump <dep> from <a> to <b> in the <group> group".
 updates:
-  # npm
-  - package-ecosystem: 'npm'
-    directory: '/'
-    schedule:
-      interval: 'weekly'
-    groups:
-      minor-and-patch:
-        update-types:
-          - 'minor'
-          - 'patch'
+  # npm (uncomment when the project has a package.json; Dependabot fails
+  # every run for an ecosystem whose manifest is missing)
+  # - package-ecosystem: 'npm'
+  #   directory: '/'
+  #   schedule:
+  #     interval: 'weekly'
+  #   commit-message:
+  #     prefix: 'build'
+  #   groups:
+  #     js:
+  #       update-types:
+  #         - 'minor'
+  #         - 'patch'
 
   # Python (uncomment to enable)
   # - package-ecosystem: "pip"
   #   directory: "/"
   #   schedule:
   #     interval: "weekly"
+  #   commit-message:
+  #     prefix: "build"
   #   groups:
-  #     minor-and-patch:
+  #     py:
   #       update-types:
   #         - "minor"
   #         - "patch"
@@ -27,8 +37,23 @@ updates:
   #   directory: "/"
   #   schedule:
   #     interval: "weekly"
+  #   commit-message:
+  #     prefix: "build"
   #   groups:
-  #     minor-and-patch:
+  #     rs:
+  #       update-types:
+  #         - "minor"
+  #         - "patch"
+
+  # Go (uncomment to enable)
+  # - package-ecosystem: "gomod"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #   commit-message:
+  #     prefix: "build"
+  #   groups:
+  #     go:
   #       update-types:
   #         - "minor"
   #         - "patch"
@@ -38,8 +63,10 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    commit-message:
+      prefix: 'build'
     groups:
-      minor-and-patch:
+      gha:
         update-types:
           - 'minor'
           - 'patch'

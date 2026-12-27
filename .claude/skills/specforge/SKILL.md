@@ -1,6 +1,8 @@
 # /specforge -- Interactive Specification Workflow
 
-An interactive skill for collaborative specification authoring. Guides humans and Claude Code through seven phases that produce all artifacts needed for autonomous implementation.
+An interactive skill for collaborative specification authoring. Guides humans
+and Claude Code through seven phases that produce all artifacts needed for
+autonomous implementation.
 
 ## Sub-Commands
 
@@ -9,8 +11,11 @@ An interactive skill for collaborative specification authoring. Guides humans an
 Define immutable project principles.
 
 1. Read `.specify/templates/constitution-template.md`
-2. Present each section one at a time: Project Identity, Non-Negotiable Principles, Quality Standards, Architectural Constraints, Security Requirements, Out of Scope
-3. For each section, ask focused questions. Do not auto-fill. Every value requires human input.
+2. Present each section one at a time: Project Identity, Non-Negotiable
+   Principles, Quality Standards, Architectural Constraints, Security
+   Requirements, Out of Scope
+3. For each section, ask focused questions. Do not auto-fill. Every value
+   requires human input.
 4. Assemble responses into `.specify/memory/constitution.md`
 5. Present the complete constitution for review. Apply changes if requested.
 
@@ -26,7 +31,8 @@ Document features and acceptance criteria.
    - What are the edge cases?
    - What does success look like?
 4. Group features into categories: infrastructure, functional, style, testing
-5. Document each with: title, description, acceptance criteria (Given/When/Then for functional), error handling, dependencies
+5. Document each with: title, description, acceptance criteria (Given/When/Then
+   for functional), error handling, dependencies
 6. Write to `.specify/specs/spec.md` using the spec template format
 
 ### `/specforge clarify`
@@ -62,7 +68,8 @@ Make technical architecture decisions.
    - Deployment architecture
    - Testing strategy (frameworks, coverage tools)
    - CI/CD platform
-3. For each decision: recommendation with rationale, alternatives considered, trade-offs
+3. For each decision: recommendation with rationale, alternatives considered,
+   trade-offs
 4. Get explicit human approval for each decision
 5. Write to `.specify/specs/plan.md` using the plan template format
 
@@ -76,7 +83,8 @@ Generate feature_list.json with testing steps.
    - `category`: infrastructure | functional | style | testing
    - `title`: human-readable title (5-100 chars)
    - `description`: what it does (10+ chars)
-   - `testing_steps`: 3-15 concrete, verifiable steps an autonomous agent can execute
+   - `testing_steps`: 3-15 concrete, verifiable steps an autonomous agent can
+     execute
    - `passes`: false (always starts false)
    - `dependencies`: array of feature IDs that must pass first
 3. Order by priority: infrastructure first, then functional, style, testing last
@@ -94,11 +102,19 @@ Score spec for autonomous-readiness on a 0-100 scale.
 
 **Dimensions (weighted):**
 
-- **Completeness (25%):** Constitution fully filled, acceptance criteria for every feature, plan complete, feature_list.json validates against schema
-- **Testability (25%):** Testing steps are concrete with specific values, sufficient step depth (3+ per feature, 20%+ with 10+), no vague criteria ("works correctly", "looks good")
-- **Dependency Quality (15%):** No circular dependencies, dependency graph is wide (not a single chain), infrastructure features have no dependencies
-- **Ambiguity (20%):** No unresolved questions from clarify phase, error handling specified for all functional features, edge cases documented, non-functional requirements quantified
-- **Autonomous Feasibility (15%):** No features requiring human judgment to test, no unavailable credentials or external services, all testing steps are programmatically executable
+- **Completeness (25%):** Constitution fully filled, acceptance criteria for
+  every feature, plan complete, feature_list.json validates against schema
+- **Testability (25%):** Testing steps are concrete with specific values,
+  sufficient step depth (3+ per feature, 20%+ with 10+), no vague criteria
+  ("works correctly", "looks good")
+- **Dependency Quality (15%):** No circular dependencies, dependency graph is
+  wide (not a single chain), infrastructure features have no dependencies
+- **Ambiguity (20%):** No unresolved questions from clarify phase, error
+  handling specified for all functional features, edge cases documented,
+  non-functional requirements quantified
+- **Autonomous Feasibility (15%):** No features requiring human judgment to
+  test, no unavailable credentials or external services, all testing steps are
+  programmatically executable
 
 **Output:**
 
@@ -115,7 +131,8 @@ Generate platform-specific project setup checklist.
 2. For GitHub, generate an actionable checklist:
    - Branch protection on main (require PR, status checks, reviews)
    - Required status checks: summary job only
-   - CODEOWNERS for critical paths (.claude/, .github/, scripts/hooks/, ci/, .specify/memory/)
+   - CODEOWNERS for critical paths (.claude/, .github/, scripts/hooks/, ci/,
+     .specify/memory/)
    - Dependabot configuration per detected ecosystem
    - CodeQL for detected languages + secret scanning with push protection
    - Squash merge default, auto-delete head branches
